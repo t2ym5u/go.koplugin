@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.12] - 2026-12-09
+
+### Changed
+- Picks up game-common 1.22.1: the category table knows the games released
+  on 2026-11-30. No change to this game.
+
 ## [1.2.11] - 2026-11-30
 
 ### Changed
