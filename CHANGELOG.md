@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.2] - 2026-12-09
+
+### Changed
+- Picks up game-common 1.26.0: countdowns and timers measure fractions of a
+  second (a round ends on time), and in the board zoom several short drags
+  add up.
+
 ## [1.3.1] - 2026-12-09
 
 ### Changed
