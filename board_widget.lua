@@ -20,6 +20,7 @@ local C_STAR_POINT       = Blitbuffer.COLOR_BLACK
 
 local GoBoardWidget = InputContainer:extend{
     board        = nil,
+    suggestion   = nil,   -- { r, c } marked by "Suggest a move", not played
     onCellAction = nil,
     size         = 300,
 }
@@ -136,6 +137,14 @@ function GoBoardWidget:paintTo(bb, x, y)
         local px, py = self:_toXY(board.last_move.r, board.last_move.c)
         local r2 = math.max(2, math.floor(self.stone_r * 0.35))
         bb:paintCircle(x + px, y + py, r2, C_LAST_MOVE)
+    end
+
+    -- Suggested move: a thick ring where the stone would go.
+    local sug = self.suggestion
+    if sug and board.grid[sug.r][sug.c] == 0 then
+        local px, py = self:_toXY(sug.r, sug.c)
+        local ring = math.max(2, math.floor(self.stone_r * 0.3))
+        bb:paintCircle(x + px, y + py, self.stone_r, C_STONE_EDGE, ring)
     end
 end
 

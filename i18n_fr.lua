@@ -16,4 +16,7 @@ return {
     ["The computer now plays White."] = { fr = "L'ordinateur joue désormais les Blancs.", es = "El ordenador juega ahora con blancas.", de = "Der Computer spielt jetzt Weiß." },
     ["Two players on one device."] = { fr = "Deux joueurs sur le même appareil.", es = "Dos jugadores en el mismo dispositivo.", de = "Zwei Spieler auf einem Gerät." },
     ["The computer passed."] = { fr = "L'ordinateur a passé.", es = "El ordenador ha pasado.", de = "Der Computer hat gepasst." },
+    ["Suggest a move"] = { fr = "Suggérer un coup", es = "Sugerir una jugada", de = "Zug vorschlagen" },
+    ["Thinking…"] = { fr = "Réflexion…", es = "Pensando…", de = "Denke nach…" },
+    ["Suggested move highlighted"] = { fr = "Coup suggéré en surbrillance", es = "Jugada sugerida resaltada", de = "Vorgeschlagener Zug hervorgehoben" },
 }

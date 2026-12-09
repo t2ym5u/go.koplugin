@@ -17,6 +17,7 @@ local VerticalSpan    = require("ui/widget/verticalspan")
 local _               = require("i18n")
 local T               = require("ffi/util").template
 
+local BoardZoom  = require("board_zoom")
 local MenuHelper = require("menu_helper")
 local ScreenBase = require("screen_base")
 
@@ -87,6 +88,7 @@ function GoScreen:getOpponentButtonText()
 end
 
 function GoScreen:toggleOpponent()
+    self:clearSuggestion()
     self.plugin:saveSetting("opponent", self:isSolo() and "human" or "ai")
     self:updateStatus(self:isSolo()
         and _("The computer now plays White.")
@@ -107,6 +109,8 @@ function GoScreen:maybeRunAI()
         if not self:isSolo() or board.status ~= "playing" or board.turn ~= AI_COLOR then return end
         local mv = board:getAIMove()
         if mv and board:placeStone(mv.r, mv.c) == "ok" then
+            -- A zoomed board shows the computer's stone, wherever it is.
+            self:revealOnZoom(mv)
             self.board_widget:refresh()
             self:updateStatus()
         else
@@ -116,6 +120,61 @@ function GoScreen:maybeRunAI()
         end
         self.plugin:saveState(self:serializeState())
     end)
+end
+
+-- ---------------------------------------------------------------------------
+-- Suggest a move (against the computer, on the human's turn)
+--
+-- The computer's own rules of thumb, played for Black: they search nothing,
+-- so a suggestion costs what the computer's move does. A beginner's advice,
+-- but the one that matters most against this opponent -- captures on offer,
+-- groups in atari, stones played into capture, own eyes left alone. Deferred
+-- like the computer's move; the board widget rings the point without
+-- playing it, and the next move, pass or new game clears it. It never
+-- suggests a pass: when nothing is worth playing, nothing is marked.
+-- ---------------------------------------------------------------------------
+
+function GoScreen:canSuggest()
+    return self:isSolo() and self.board.status == "playing"
+        and self.board.turn ~= AI_COLOR and not self.ai_thinking
+end
+
+-- Drops the mark and any suggestion still being worked out.
+function GoScreen:clearSuggestion()
+    self._suggest_seq = (self._suggest_seq or 0) + 1
+    self.suggestion = nil
+    if self.board_widget then self.board_widget.suggestion = nil end
+end
+
+function GoScreen:onSuggest()
+    if not self:canSuggest() then return end
+    self:clearSuggestion()
+    local seq = self._suggest_seq
+    self:updateStatus(_("Thinking…"))
+    self:schedule(0.05, function()
+        if seq == self._suggest_seq then self:showSuggestion() end
+    end)
+end
+
+function GoScreen:findSuggestion()
+    return self.board:getAIMove()
+end
+
+-- Moves a zoomed board's view (common/board_zoom.lua) onto a point.
+function GoScreen:revealOnZoom(move)
+    local zoom = rawget(self, "board_zoom")
+    if zoom then zoom:reveal(move.r, move.c) end
+end
+
+function GoScreen:showSuggestion()
+    local move = self:canSuggest() and self:findSuggestion()
+    if move then
+        self.suggestion = move
+        self.board_widget.suggestion = move
+        -- A zoomed board moves its view onto the suggested point.
+        self:revealOnZoom(move)
+    end
+    self:updateStatus()
 end
 
 -- Two passes in a row end the game.
@@ -131,13 +190,18 @@ function GoScreen:buildLayout()
     local is_landscape = self:isLandscape()
 
     local title_bar = self:buildTitleBar(_("Go"), function()
-        return {
+        local items = {
             { text = _("New game"),     callback = function() self:onNewGame() end },
             { text = T(_("Size: %1"), self:_sizeLabel()), callback = function() self:openSizeMenu() end },
             { text = self:getOpponentButtonText(), callback = function() self:toggleOpponent() end },
             { text = _("Pass"),         callback = function() self:onPass() end },
             self:makeRulesButtonConfig(GAME_RULES_EN, GAME_RULES_FR),
         }
+        -- Only on the human's turn against the computer, right after "New game".
+        if self:canSuggest() then
+            table.insert(items, 2, { text = _("Suggest a move"), callback = function() self:onSuggest() end })
+        end
+        return items
     end)
 
     local controls_w = self:getControlsWidth()
@@ -154,11 +218,26 @@ function GoScreen:buildLayout()
     local frame_pad = Size.padding.default
     local frame_extra = 2 * (frame_pad + Size.border.window)
     local budget_w, budget_h = self:getBoardBudget(title_bar, controls)
-    self.board_widget = GoBoardWidget:new{
-        board        = self.board,
-        size         = math.min(budget_w, budget_h) - frame_extra,
-        onCellAction = function(r, c) self:onCellAction(r, c) end,
-    }
+    local size = math.min(budget_w, budget_h) - frame_extra
+    local function makeWidget(scale)
+        return GoBoardWidget:new{
+            board        = self.board,
+            suggestion   = self.suggestion,
+            size         = math.floor(size * scale),
+            onCellAction = function(r, c) self:onCellAction(r, c) end,
+        }
+    end
+    self.board_widget = makeWidget(1)
+    -- 19×19 (and 13×13 in landscape) has points about 4 mm apart.
+    BoardZoom.attach(self, self.board_widget, {
+        cell   = self.board_widget.cell,
+        build  = makeWidget,
+        share  = { "suggestion" },
+        locate = function(big, r, c)
+            local x, y = big:_toXY(r, c)
+            return x - big.cell / 2, y - big.cell / 2, big.cell, big.cell
+        end,
+    })
 
     local board_frame = FrameContainer:new{
         padding = frame_pad,
@@ -190,6 +269,7 @@ function GoScreen:onCellAction(r, c)
         self:updateStatus(_("Invalid move."))
         return
     end
+    self:clearSuggestion()
 
     self.board_widget:refresh()
     self.plugin:saveState(self:serializeState())
@@ -200,6 +280,7 @@ end
 function GoScreen:onPass()
     local board = self.board
     if board.status ~= "playing" then return end
+    self:clearSuggestion()
 
     local result = board:pass()
     self.board_widget:refresh()
@@ -218,6 +299,7 @@ end
 
 function GoScreen:onNewGame()
     self:cancelScheduled()  -- an AI move still pending belongs to the old game
+    self:clearSuggestion()
     self.ai_thinking = false
     self.board:reset(self.plugin:getSetting("size_id", GoBoard.DEFAULT_SIZE))
     self.plugin:saveState(self.board:serialize())
@@ -239,6 +321,7 @@ function GoScreen:openSizeMenu()
         on_select  = function(id)
             self.plugin:saveSetting("size_id", id)
             self:cancelScheduled()  -- a pending AI move belongs to the old board
+            self:clearSuggestion()
             self.ai_thinking = false
             self.board:reset(id)
             self.plugin:saveState(self.board:serialize())
@@ -256,6 +339,8 @@ function GoScreen:_sizeLabel()
 end
 
 function GoScreen:updateStatus(msg)
+    -- Any move clears the suggestion first, so this lasts until the next one.
+    if not msg and self.suggestion then msg = _("Suggested move highlighted") end
     local status
     if msg then
         status = msg

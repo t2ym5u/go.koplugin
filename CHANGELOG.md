@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.3.0] - 2026-12-09
+
+### Added
+- Zoom for the boards whose cells are under 7 mm (19×19, and 13×13 in
+  landscape): title-bar menu → "Zoom in on the board" shows part of the
+  board magnified, cells about 8 mm wide; drag on the board to move the
+  view, a grey dashed edge marks where the board goes on. Taps act on the
+  cell under the finger. The computer's move or a suggested point outside
+  the view comes into view. "Show the whole board" goes back; the choice is
+  kept. Smaller boards are unchanged.
+- "Suggest a move" in the menu, against the computer on your turn: the
+  computer's own rules of thumb (captures, groups in atari, eyes) pick a
+  point for Black and ring it on the board without playing it. The next
+  move, pass or new game clears it. It never suggests a pass.
+
+### Changed
+- Picks up game-common 1.24.0: the shared Display setting (larger text,
+  thicker grid lines, landscape controls on the left), Records and Daily
+  Challenge solves, board zoom where cells are small.
+
+
 ## [1.2.13] - 2026-12-09
 
 ### Changed
