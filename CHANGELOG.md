@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.2.13] - 2026-12-09
+
+### Changed
+- Picks up game-common 1.23.0: timers and play time stop while the reader
+  sleeps, and a saved game that can no longer be read offers to start a new
+  one instead of keeping the game from opening.
+
 ## [1.2.12] - 2026-12-09
 
 ### Changed
