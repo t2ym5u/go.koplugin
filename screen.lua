@@ -111,11 +111,11 @@ function GoScreen:maybeRunAI()
         if mv and board:placeStone(mv.r, mv.c) == "ok" then
             -- A zoomed board shows the computer's stone, wherever it is.
             self:revealOnZoom(mv)
-            self.board_widget:refresh()
+            self.board_widget:refresh(self)
             self:updateStatus()
         else
             board:pass()
-            self.board_widget:refresh()
+            self.board_widget:refresh(self)
             self:updateStatus(_("The computer passed."))
         end
         self.plugin:saveState(self:serializeState())
@@ -271,7 +271,7 @@ function GoScreen:onCellAction(r, c)
     end
     self:clearSuggestion()
 
-    self.board_widget:refresh()
+    self.board_widget:refresh(self)
     self.plugin:saveState(self:serializeState())
     self:updateStatus()
     self:maybeRunAI()
@@ -283,7 +283,7 @@ function GoScreen:onPass()
     self:clearSuggestion()
 
     local result = board:pass()
-    self.board_widget:refresh()
+    self.board_widget:refresh(self)
     self.plugin:saveState(self:serializeState())
 
     if result == "ended" then

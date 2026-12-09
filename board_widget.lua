@@ -81,9 +81,11 @@ function GoBoardWidget:onTap(_, ges)
     return true
 end
 
-function GoBoardWidget:refresh()
+-- `parent` is the screen: UIManager repaints top-level widgets only, so
+-- marking the board itself dirty would refresh the old pixels.
+function GoBoardWidget:refresh(parent)
     local rect = self.paint_rect
-    UIManager:setDirty(self, function()
+    UIManager:setDirty(parent or self, function()
         return "ui", Geom:new{ x = rect.x, y = rect.y, w = rect.w, h = rect.h }
     end)
 end
@@ -95,14 +97,16 @@ function GoBoardWidget:paintTo(bb, x, y)
     local board = self.board
     local n = self.n
 
-    -- Grid lines
+    -- Grid lines (Display setting: thick lines, game_display.lua, loaded by
+    -- the screen)
+    local t = require("game_display").lineWidth(1)
     for i = 1, n do
         local lx, ly = self:_toXY(i, 1)
         local rx, _ = self:_toXY(i, n)
-        bb:paintRect(x + lx, y + ly, rx - lx + 1, 1, C_LINE)
+        bb:paintRect(x + lx, y + ly, rx - lx + t, t, C_LINE)
         local tx, ty = self:_toXY(1, i)
         local _, by = self:_toXY(n, i)
-        bb:paintRect(x + tx, y + ty, 1, by - ty + 1, C_LINE)
+        bb:paintRect(x + tx, y + ty, t, by - ty + t, C_LINE)
     end
 
     -- Star points. paintCircle's 5th arg is a ring WIDTH, not a "filled"
@@ -126,7 +130,7 @@ function GoBoardWidget:paintTo(bb, x, y)
                     bb:paintCircle(x + px, y + py, self.stone_r, C_BLACK)
                 else
                     bb:paintCircle(x + px, y + py, self.stone_r, C_WHITE)
-                    bb:paintCircle(x + px, y + py, self.stone_r, C_STONE_EDGE, 1)
+                    bb:paintCircle(x + px, y + py, self.stone_r, C_STONE_EDGE, t)
                 end
             end
         end
